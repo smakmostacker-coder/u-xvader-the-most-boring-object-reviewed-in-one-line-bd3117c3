@@ -7,20 +7,37 @@ import { join } from "node:path";
 const LINE =
   "The doorstop spends its whole life being kicked by the door it holds open, and it has never once complained — the only thing in this office with a worse job than me.";
 
-function main(): void {
-  if (LINE.length === 0 || LINE.trim().length === 0) {
+const MAX_CHARS = 200;
+
+// Throws when the line is empty, spans more than one line, or exceeds
+// the competition's 200-character limit. Kept separate from writing so
+// the rules are testable on their own.
+function validateLine(line: string): void {
+  if (line.length === 0 || line.trim().length === 0) {
     throw new Error("entry line must not be empty");
   }
-  if (LINE.includes("\n") || LINE.includes("\r")) {
+  if (line.includes("\n") || line.includes("\r")) {
     throw new Error("entry line must be a single line");
   }
-  if (LINE.length > 200) {
-    throw new Error(`entry line is ${LINE.length} chars, over the 200 limit`);
+  if (line.length > MAX_CHARS) {
+    throw new Error(`entry line is ${line.length} chars, over the ${MAX_CHARS} limit`);
   }
+}
 
+function writeEntry(line: string): string {
+  validateLine(line);
   const outDir = process.env.MAKEFUN_OUTPUT_DIR ?? "/output";
+  if (outDir.trim().length === 0) {
+    throw new Error("output directory must not be empty");
+  }
   mkdirSync(outDir, { recursive: true });
-  writeFileSync(join(outDir, "entry.txt"), LINE, "utf8");
+  const outPath = join(outDir, "entry.txt");
+  writeFileSync(outPath, line, "utf8");
+  return outPath;
+}
+
+function main(): void {
+  writeEntry(LINE);
 }
 
 main();
